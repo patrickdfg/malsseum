@@ -678,6 +678,13 @@
     counselButton.style.cssText = 'width:100%;margin-top:8px';
     counselButton.onclick = function () { close(); global.location.href = '/sayeon/counsel.html'; };
     inner.appendChild(counselButton);
+    // 관리자 로그인 — Google 로그인을 시작해 관리자 페이지로 보낸다. 누가 관리자인지는
+    // 서버(analytics_admin_emails)가 로그인한 Google 계정으로 정한다. 이 버튼은 입구일 뿐이다.
+    var adminButton = mk('button', 'sa-opt sa-admin', '관리자 로그인 (Google)');
+    adminButton.type = 'button';
+    adminButton.style.cssText = 'width:100%;margin-top:8px';
+    adminButton.onclick = function () { close(); global.location.href = '/sayeon/admin/#login'; };
+    inner.appendChild(adminButton);
 
     el.wrap.appendChild(inner);
     document.body.appendChild(el.back);
