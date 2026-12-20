@@ -38,7 +38,7 @@ jobs:
 
       - name: 도구 설치
         # av 19 는 faster-whisper 1.2.1 이 쓰는 인자를 없애서 못 쓴다(build-sync.yml 과 같은 고정).
-        run: python -m pip install --disable-pip-version-check olefile cryptography==46.0.3 faster-whisper==1.2.1 "av<19"
+        run: python -m pip install --disable-pip-version-check olefile cryptography==46.0.3 faster-whisper==1.2.1 "av<19" imageio-ffmpeg==0.6.0
 
       - name: 원고·녹음을 말씀 자료에 넣기
         id: process

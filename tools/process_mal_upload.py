@@ -90,7 +90,7 @@ def shrink(path):
         return
     small = path + '.small.mp3'
     say('녹음 %dMB — 48kbps 모노로 줄입니다' % (size // 1048576))
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', path, '-vn', '-ac', '1',
+    subprocess.run([loud16.FF, '-y', '-loglevel', 'error', '-i', path, '-vn', '-ac', '1',
                     '-ar', '44100', '-b:a', '48k', small], check=True)
     if os.path.getsize(small) < size:
         shutil.move(small, path)
