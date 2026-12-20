@@ -1,0 +1,14 @@
+{
+  "hwp": "script.hwp",
+  "parts": [
+    "audio.mp3.part000",
+    "audio.mp3.part001",
+    "audio.mp3.part002"
+  ],
+  "join": false,
+  "replace": false,
+  "no": null,
+  "dry_run": false,
+  "sha256": "8e452b44122b62e5139490604de77165878057f1713e93df93c8f0c6fae0d23e",
+  "size": 13307733
+}
