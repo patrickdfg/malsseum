@@ -21,6 +21,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_PATH = os.path.join(ROOT, "malsseum.json")
 
 
+def repo_year():
+    """이 저장소가 맡은 해. 해마다 저장소를 나누며(malsseum2027 …) 그 저장소에는 year.txt 가 있다. 없으면 2026."""
+    path = os.path.join(ROOT, "year.txt")
+    if not os.path.exists(path):
+        return 2026
+    with io.open(path, encoding="utf-8") as stream:
+        return int(stream.read().strip())
+
+
+YEAR = repo_year()
+
+
 def hwp_records(body):
     pos = 0
     while pos + 4 <= len(body):
@@ -155,7 +167,7 @@ def decode_para_text(record):
 
 def clean_records(records):
     date_index = next(i for i, record in enumerate(records)
-                      if any(re.search(r"<2026년\s+\d+월\s+\d+일", line)
+                      if any(re.search(r"<%d년\s+\d+월\s+\d+일" % YEAR, line)
                              for line in record))
     records = records[date_index + 1:]
     # 문서 머리글의 날짜와 파일명 메타데이터는 화면 본문에서 제외한다.
@@ -187,14 +199,16 @@ def join_continuations(records):
 
 def make_entry(path, number, audio=None, join=False):
     extracted = extract_hwp_paragraphs(path)
-    raw = [[line.strip() for line in record if line.strip()]
-           for record in clean_records(extracted)]
     date_text = " ".join(line for record in extracted
                          for line in record)
-    match = re.search(r"<2026년\s+(\d+)월\s+(\d+)일\s+([^>]+)>", date_text)
+    match = re.search(r"<(20\d\d)년\s+(\d+)월\s+(\d+)일\s+([^>]+)>", date_text)
     if not match:
-        raise ValueError("날짜 머리글을 찾지 못했습니다: " + path)
-    month, day, service = int(match.group(1)), int(match.group(2)), match.group(3).strip()
+        raise ValueError("날짜 머리글(<%d년 월 일 …>)을 찾지 못했습니다: %s" % (YEAR, os.path.basename(path)))
+    if int(match.group(1)) != YEAR:
+        raise ValueError("원고 맨 위 날짜는 %s년인데 이 저장소는 %d년 말씀만 받습니다. 연도를 확인해 주세요." % (match.group(1), YEAR))
+    raw = [[line.strip() for line in record if line.strip()]
+           for record in clean_records(extracted)]
+    month, day, service = int(match.group(2)), int(match.group(3)), match.group(4).strip()
     service = service.replace("알파날 연합예배 말씀", "알파날 연합예배")
 
     body_at = next((i for i, record in enumerate(raw)
@@ -229,6 +243,8 @@ def make_entry(path, number, audio=None, join=False):
         "subtitle": subtitle,
         "paragraphs": paragraphs,
     }
+    if YEAR != 2026:
+        entry["year"] = YEAR     # 2026년 자료에는 year 칸이 없다
     if audio:
         entry["audio"] = audio
     return entry, (month, day)

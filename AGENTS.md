@@ -34,6 +34,9 @@
 - 도구를 돌릴 때는 환경변수 `SAYEON_PASS`, 깃허브 일꾼은 저장소 비밀값
   `SAYEON_PASS` 에서 받는다. **이 저장소에도 그 비밀값을 넣어야** 자동 게시가 된다.
 
+## 2027년 말씀은 `malsseum2027` 저장소
+이 저장소는 2026년까지만 맡는다. `tools/` 를 고치면 malsseum2027 의 사본도 맞춘다.
+
 ## 앱에서 말씀 올리기 (2026-10-09)
 `/sayeon/upload/` 의 '말씀' 탭에서 한글 원고(.hwp)와 녹음(.mp3)을 올리면 이 저장소의
 `mal-upload/<묶음>/` 에 `script.hwp.enc`(잠근 원고)·`audio.mp3.partNNN`(6MB 조각)·`job.json` 이 올라오고,

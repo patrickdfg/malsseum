@@ -1,3 +1,8 @@
+## 2027-01-01 2027년 말씀은 malsseum2027 저장소로 나누기
+- 사이트 용량이 863MB(한도 1GB)라 2027년 원고·녹음은 `patrickdfg/malsseum2027` 에 둔다. 이 저장소는 2026년까지의 말씀을 그대로 맡는다.
+- `import_malsseum_hwp.py`·`process_mal_upload.py` 가 `year.txt` 로 맡은 해를 가린다(없으면 2026). 원고 연도가 다르면 이유를 알리고 멈춘다. 12월 13일 원고로 고치기 전과 결과가 같은 것을 확인했다.
+- `index.html` 은 sayeon 사본이다. 2027년 말씀이 올라오면 2027년이 먼저 열린다.
+
 ## 2027-01-01 올리는 한글 원고를 잠가서 보내기
 - 앱이 `script.hwp` 대신 공개 열쇠로 잠근 `script.hwp.enc` 를 올리고, `process_mal_upload.py` 가 저장소 바깥 임시 폴더에서만 푼다. 평문 hwp 도 처리는 하지만 경고한다. 자세한 것은 sayeon `AGENTS.md`.
 - `mal-upload/20261213-122643/script.hwp` 를 지웠다. 12월 13일 게시에 성공한 원고와 같은 파일이 평문으로 남아 있던 것이다.

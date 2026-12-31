@@ -131,6 +131,9 @@ def normalize(path):
 def next_number(data):
     """편 번호는 날짜 순서로 이어진다(1~12, 33~40 …, 올해 앞부분은 100번대).
     그래서 가장 큰 번호가 아니라 '날짜가 가장 늦은 편'의 다음 번호를 쓴다. 이미 있으면 건너뛴다."""
+    if importer.YEAR != 2026:
+        # 칠한 문장·읽은 횟수를 편 번호로만 저장하므로 해마다 번호가 겹치면 안 된다. 2027년은 2001부터(2028년은 3001부터).
+        return max([item['no'] for item in data], default=(importer.YEAR - 2025) * 1000) + 1
     live = [item for item in data if item['no'] < OLD_FROM]
     last = max(live, key=lambda item: tuple(map(int, item['short'].split('/'))))
     used = {item['no'] for item in data}

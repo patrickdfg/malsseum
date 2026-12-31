@@ -435,6 +435,7 @@
     <button type="button" class="gearbtn" id="opensettings" aria-label="설정">⚙</button>
   </nav>
   <nav class="tabs" id="yearTabs" aria-label="연도">
+    <button type="button" class="tab" data-year="2027" style="display:none">2027</button>
     <button type="button" class="tab on" data-year="2026">2026</button>
     <button type="button" class="tab" data-year="2023">2023</button>
     <button type="button" class="tab" data-year="2022">2022</button>
@@ -583,7 +584,13 @@ var DATA_URL = "/malsseum/malsseum.json";
 /* 2025년 이전(2020~2023) 말씀은 따로 둔 파일에 있다. 음성 없이 글만 올렸다.
    편마다 year 가 있고, no 는 1000 부터라 2026 편과 겹치지 않는다. */
 var OLD_URL = "/malsseum/malsseum_old.json";
-var YEARS = ["2026", "2023", "2022", "2021", "2020"];
+/* 2027년부터는 용량 때문에 해마다 저장소를 나눈다. 편 번호는 2001부터(2028년은 3001부터).
+   첫 말씀이 올라올 때까지는 단추를 감추고 2026년을 먼저 보여 준다. */
+var NEW_URL = "/malsseum2027/malsseum.json";
+var YEAR_BASE = { "2027": "/malsseum2027/" };
+var NEW_ALL = null;
+function yearFile(path) { return (YEAR_BASE[currentYear] || "/malsseum/") + path; }
+var YEARS = ["2027", "2026", "2023", "2022", "2021", "2020"];
 var currentYear = "2026";
 var OLD_ALL = null;
 
@@ -974,7 +981,7 @@ function render(keepSpeaking) {
 
   hideHlToolbar();
   var epNum = numOf(s, idx);
-  SayeonAnalytics.trackPage("malsseum", epNum, fullTitle(s, idx), "2026");
+  SayeonAnalytics.trackPage("malsseum", epNum, fullTitle(s, idx), currentYear === "2027" ? "2027" : "2026");
   var hls = getHighlights(epNum);
   var rc = getReadCount(epNum);
   $("readCountLabel").textContent = rc > 0 ? rc + "독" : "읽음";
@@ -1165,7 +1172,7 @@ function updateMediaSession(playing) {
     var s = MAL[idx];
     navigator.mediaSession.metadata = new MediaMetadata({
       title: s.title || "",
-      artist: "2026년 말씀"
+      artist: currentYear + "년 말씀"
     });
     navigator.mediaSession.playbackState = playing ? "playing" : "paused";
     navigator.mediaSession.setActionHandler("play", function () { if (!speaking) startSpeak(true); });
@@ -1213,16 +1220,18 @@ function advanceOrStop(completed) {
    녹음마다 '몇 초에 어느 문단을 읽는지'를 audio/sync.json 에 미리 넣어 두었다.
    (녹음을 받아쓴 뒤 원고에 시간을 맞춰 붙여 만든 것이다)
    시간 자료가 없는 편은 그냥 넘어간다. */
-var SYNC = null, syncTimes = null, syncPi = -1;
+var SYNC = null, syncTimes = null, syncPi = -1, syncBase = null;
 
 function loadSync() {
-  if (SYNC !== null) return;
+  var from = yearFile("audio/sync.json");
+  if (syncBase === from) return;
+  syncBase = from;   // 파일 이름(0103.mp3)이 해마다 겹칠 수 있어 시간표도 해마다 따로 받는다
   SYNC = {};
   var xhr = new XMLHttpRequest();
   // 편을 새로 넣으면 시간 자료도 같이 바뀌므로, 캐시된 옛 파일을 쓰지 않게 한다
-  xhr.open("GET", "/malsseum/audio/sync.json?v=" + (new Date()).getTime(), true);
+  xhr.open("GET", from + "?v=" + (new Date()).getTime(), true);
   xhr.onreadystatechange = function () {
-    if (xhr.readyState !== 4) return;
+    if (xhr.readyState !== 4 || syncBase !== from) return;
     try { SYNC = JSON.parse(xhr.responseText) || {}; } catch (e) { SYNC = {}; }
   };
   try { xhr.send(null); } catch (e) {}
@@ -1338,7 +1347,7 @@ function playAudioNow(s) {
   if (silentAnchor) silentAnchor.pause();
   startSyncFollow(s);
   var audioPath = audioFor(s);
-  audioSrc = audioPath.charAt(0) === "/" ? audioPath : "/malsseum/" + audioPath;
+  audioSrc = audioPath.charAt(0) === "/" ? audioPath : yearFile(audioPath);
   audioActive = true; audioRetry = 0; audioLastT = audioResumeT = pendingStart || 0; audioLastMove = Date.now();
   player.src = audioSrc;
   player.playbackRate = fileRate(s);
@@ -1665,6 +1674,7 @@ var SEARCH_SOURCES = [
   { label: "성령사연", kind: "sayeon", url: "/sayeon/sayeon.json", base: "/sayeon/", year: "2026" },
   { label: "성령사연", kind: "sayeon", url: "/sayeon/sayeon2025.json", base: "/sayeon/", year: "2025" },
   { label: "월명동사연", kind: "stones", url: "/sayeon/stones/stones.json", base: "/sayeon/stones/" },
+  { label: "말씀", kind: "sayeon", url: "/malsseum2027/malsseum.json", base: "/sayeon/malsseum/", local: function () { return NEW_ALL; } },
   { label: "말씀", kind: "sayeon", url: "/malsseum/malsseum.json", base: "/sayeon/malsseum/",
     local: function () { return currentYear === "2026" ? MAL : null; } },
   { label: "말씀 2020~2023", kind: "sayeon", url: "/malsseum/malsseum_old.json", base: "/sayeon/malsseum/",
@@ -1795,7 +1805,7 @@ function gotoFind(n) {
 }
 
 /* ===== 통합 검색 =====
-   성령사연(2026·2025) · 월명동 · 말씀을 한 번에 찾는다.
+   성령사연(2027·2026·2025) · 월명동 · 말씀을 한 번에 찾는다.
    각 카테고리의 원본 파일을 그때그때 받아서 찾으므로, 사연을 더 넣어도 여기는 손댈 것이 없다.
    월명동도 사진을 파일로 따로 두어 stones/stones.json 은 200KB 뿐이라,
    그 원본을 그대로 받아 쓴다. 따로 만들어 둘 검색용 파일이 없다. */
@@ -2025,7 +2035,7 @@ $("readCountBtn").onclick = function () {
   var s = MAL[idx];
   var epNum = numOf(s, idx);
   var n = bumpReadCount(epNum);
-  SayeonAnalytics.trackRead("malsseum", epNum, fullTitle(s, idx), "2026");
+  SayeonAnalytics.trackRead("malsseum", epNum, fullTitle(s, idx), currentYear === "2027" ? "2027" : "2026");
   $("readCountLabel").textContent = n + "독";
   $("readCountBtn").classList.add("done");
   $("readCountMinus").disabled = false;
@@ -2133,6 +2143,20 @@ function oldAll() {
   return SaCrypt.json(OLD_URL).then(function (a) { OLD_ALL = a || []; return OLD_ALL; });
 }
 
+/* 2027년 자료. 아직 없거나 못 받으면 빈 목록으로 두고 나머지 해는 그대로 보여 준다. */
+function newAll() {
+  if (NEW_ALL) return Promise.resolve(NEW_ALL);
+  return SaCrypt.json(NEW_URL).catch(function () { return []; }).then(function (a) {
+    NEW_ALL = a || [];
+    if (NEW_ALL.length) {
+      $("yearTabs").querySelector('[data-year="2027"]').style.display = "";
+      if (!yearChosen) currentYear = "2027";
+    }
+    return NEW_ALL;
+  });
+}
+var yearChosen = false;   // 사람이 해를 고르기 전에는 새 해를 먼저 보여 준다
+
 function showYear() {
   var bs = $("yearTabs").querySelectorAll("button");
   for (var i = 0; i < bs.length; i++) {
@@ -2148,6 +2172,7 @@ function yearFromHash() {
   if (no === null) return Promise.resolve();
   if (y && YEARS.indexOf(y) >= 0) { currentYear = y; return Promise.resolve(); }
   if (+no < 1000) { currentYear = "2026"; return Promise.resolve(); }
+  if (+no > 2000) { currentYear = "2027"; return Promise.resolve(); }
   return oldAll().then(function (a) {
     for (var i = 0; i < a.length; i++) {
       if (String(a[i].no) === String(no)) { currentYear = String(a[i].year); return; }
@@ -2157,6 +2182,7 @@ function yearFromHash() {
 
 function yearList() {
   if (currentYear === "2026") return SaCrypt.json(DATA_URL);
+  if (currentYear === "2027") return newAll();
   return oldAll().then(function (a) {
     return a.filter(function (s) { return String(s.year) === currentYear; });
   });
@@ -2165,6 +2191,7 @@ function yearList() {
 function switchYear(year) {
   if (year === currentYear || YEARS.indexOf(year) < 0) return;
   stopSpeak();
+  yearChosen = true;
   currentYear = year;
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   MAL = [];
@@ -2182,8 +2209,9 @@ window.addEventListener("hashchange", function () {
 
 function loadData() {
   $("total").textContent = "불러오는 중…";
-  yearFromHash().then(function () {
+  newAll().then(yearFromHash).then(function () {
     showYear();
+    loadSync();
     return yearList();
   }).then(function (list) {
     MAL = list || [];
@@ -2276,7 +2304,6 @@ function tryUnlock() {
 $("pwok").onclick = tryUnlock;
 $("pw").onkeydown = function (e) { if (e.keyCode === 13) tryUnlock(); };
 
-loadSync();
 SaSettings.onChange(function (c) { cfg = c; applyCfg(); });
 SaSettings.init({ unit: '편' });
 
