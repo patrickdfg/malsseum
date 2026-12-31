@@ -2,7 +2,7 @@
 """앱에서 올린 말씀 원고(HWP)와 녹음(mp3)을 말씀 자료에 넣는다.
 
 앱(`/sayeon/upload/`)이 `mal-upload/<묶음>/` 에 올려 둔 것을 처리한다.
-  script.hwp            원고
+  script.hwp.enc        원고(공개 열쇠로 잠근 것 — tools/inbox_crypt.py. 평문 script.hwp 도 받지만 경고한다)
   audio.mp3.part000 …   녹음 조각(합치면 mp3 하나)
   job.json              작업표 — 맨 나중에 올라와 이 일을 깨운다
 
@@ -14,7 +14,7 @@
   5. 원고를 잠긴 자료(malsseum.json.enc)에 넣고, 처리한 묶음 폴더를 지운다.
 
 작업표(job.json)
-  {"hwp": "script.hwp", "parts": ["audio.mp3.part000", ...], "sha256": "...", "size": 123,
+  {"hwp": "script.hwp.enc", "parts": ["audio.mp3.part000", ...], "sha256": "...", "size": 123,
    "join": false, "replace": false, "no": null, "dry_run": false,
    "speakers": {"문단번호(0부터)": ["god", null]}}
 
@@ -31,10 +31,12 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crypt as content_crypt  # noqa: E402
 import import_malsseum_hwp as importer  # noqa: E402
+import inbox_crypt  # noqa: E402
 import loud16  # noqa: E402
 
 ROOT = importer.ROOT
@@ -158,6 +160,19 @@ def apply_speakers(entry, speakers):
         entry['paragraphs'][int(index)] = {'p': lines, 'sp': values}
 
 
+def read_script(hwp, join):
+    """원고를 읽는다. 잠근 원고는 저장소 바깥 임시 폴더에서만 풀고 바로 지운다.
+    번호는 아직 모르니 임시로 0 을 넣어 날짜·제목만 읽는다."""
+    if not hwp.endswith('.enc'):
+        say('::warning::잠그지 않은 원고라 공개 기록에 남습니다. 올리기 앱이나 tools/inbox_crypt.py 로 잠가서 올려 주세요.')
+        return importer.make_entry(hwp, 0, None, join)
+    with tempfile.TemporaryDirectory() as box:
+        plain = os.path.join(box, 'script.hwp')
+        with open(plain, 'wb') as out:
+            out.write(inbox_crypt.read(hwp))
+        return importer.make_entry(plain, 0, None, join)
+
+
 def process(folder):
     with open(os.path.join(folder, 'job.json'), encoding='utf-8-sig') as stream:
         job = json.load(stream)
@@ -167,8 +182,7 @@ def process(folder):
     replace, dry_run = bool(job.get('replace')), bool(job.get('dry_run'))
 
     audio_tmp = assemble(folder, job)
-    # 번호는 아직 모르니 임시로 0 을 넣어 날짜·제목만 읽는다
-    entry, (month, day) = importer.make_entry(hwp, 0, None, bool(job.get('join')))
+    entry, (month, day) = read_script(hwp, bool(job.get('join')))
     apply_speakers(entry, job.get('speakers', {}))
     stem = '%02d%02d' % (month, day)
     audio_rel = 'audio/%s.mp3' % stem

@@ -216,7 +216,8 @@ def make_entry(path, number, audio=None, join=False):
     rest = [record for record in tail if record]
     if join:
         rest, joined = join_continuations(rest)
-        for a, b in joined:
+        # 서버(Actions) 기록은 누구나 볼 수 있으므로 원고 글을 찍지 않는다
+        for a, b in ([] if os.environ.get('GITHUB_ACTIONS') else joined):
             print("이은 곳: …%s | %s…" % (a[-18:], b[:18]), file=sys.stderr)
     paragraphs.extend(rest)
 

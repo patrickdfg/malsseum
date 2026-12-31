@@ -36,9 +36,10 @@
 
 ## 앱에서 말씀 올리기 (2026-10-09)
 `/sayeon/upload/` 의 '말씀' 탭에서 한글 원고(.hwp)와 녹음(.mp3)을 올리면 이 저장소의
-`mal-upload/<묶음>/` 에 `script.hwp`·`audio.mp3.partNNN`(6MB 조각)·`job.json` 이 올라오고,
+`mal-upload/<묶음>/` 에 `script.hwp.enc`(잠근 원고)·`audio.mp3.partNNN`(6MB 조각)·`job.json` 이 올라오고,
 `.github/workflows/mal-upload.yml` 이 `tools/process_mal_upload.py` 로 처리한다. job.json 이 맨 나중에 올라와 일을 깨운다.
 
+- **원고는 잠가서 올린다(2027-01-01).** 공개 저장소라 평문 hwp 는 지워도 기록에 남는다. 앱은 저절로 잠그고, 직접 올릴 때는 `python tools/inbox_crypt.py 원고.hwp mal-upload/<묶음>/script.hwp.enc` 로 잠근다(암호 필요 없음). `inbox-key.json`·`tools/inbox_crypt.py` 는 sayeon 저장소와 같은 짝이다(자세한 것은 sayeon `AGENTS.md`).
 - 처리: 조각 합치기·SHA-256 확인 → 원고 머리글에서 날짜(`audio/MMDD.mp3`)·제목 읽기 → 번호 매기기
   (날짜가 가장 늦은 편의 다음 번호, 이미 있으면 건너뜀) → 25MB 넘으면 48kbps 모노로 줄이기 → 잠긴 자료에 넣기
   → `build_sync.py` 로 문단 시간표 → 저장·배포. 시간표를 못 맞추면 게시는 하되 실행을 실패로 표시한다.
