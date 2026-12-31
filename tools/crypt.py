@@ -28,7 +28,8 @@ _key = None
 
 
 def passcode():
-    p = os.environ.get('SAYEON_PASS')
+    # 비밀값을 붙여 넣을 때 끝에 섞인 빈칸·줄바꿈은 무시한다
+    p = os.environ.get('SAYEON_PASS', '').strip()
     if not p:
         raise SystemExit(
             '암호를 찾지 못했습니다. 환경변수 SAYEON_PASS 에 넣어 주세요.\n'
